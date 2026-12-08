@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirage Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 24 L12 8 L16 16 L20 8 L28 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="25" r="2.2" fill="currentColor"/></svg>
+      <div>
+        <div class="wordmark">Mirage <span>Studio</span></div>
+        <div class="tagline">one 22 MB model · detect · segment · read · relate · decide</div>
+      </div>
+    </div>
+    <nav class="lens-switch" role="tablist" aria-label="Lens">
+      <button role="tab" data-lens="explore" class="active">Explore</button>
+      <button role="tab" data-lens="forms">Forms</button>
+      <button role="tab" data-lens="classroom">Classroom</button>
+    </nav>
+    <div class="runtime" id="runtime"><span class="dot"></span><span id="runtimeText">loading engine…</span></div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-col">
+      <div class="toolbar">
+        <div class="source-switch" role="group" aria-label="Source">
+          <button data-source="image" class="active"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><circle cx="7" cy="8.5" r="1.5"/><path d="M3 14l4.5-4 3 3 2.5-2 4 3.5"/></svg>Image</button>
+          <button data-source="camera"><svg viewBox="0 0 20 20"><rect x="2.5" y="5" width="11" height="10" rx="2"/><path d="M13.5 9l4-2.5v7l-4-2.5z"/></svg>Live camera</button>
+        </div>
+        <label class="upload-btn"><input type="file" id="fileInput" accept="image/*" hidden>Upload</label>
+        <div class="spacer"></div>
+        <details class="settings" id="settings">
+          <summary><svg viewBox="0 0 20 20"><path d="M4 6h8M15 6h1M4 14h2M9 14h7"/><circle cx="13.5" cy="6" r="1.8"/><circle cx="7.5" cy="14" r="1.8"/></svg>Model settings</summary>
+          <div class="settings-body">
+            <label>Language <select id="optLanguage"></select></label>
+            <label>Mask format <select id="optMask"><option value="polygons">polygons (all pieces)</option><option value="largest">largest piece</option><option value="merged">merged</option></select></label>
+            <label>Max objects <input type="number" id="optMaxObjects" min="1" max="100" value="40"></label>
+            <label>Engine confidence <input type="number" id="optConf" min="0" max="1" step="0.05" placeholder="default"></label>
+            <label class="wide">Keywords (hint words, comma separated) <input type="text" id="optKeywords" placeholder="e.g. person, laptop, whiteboard"></label>
+            <p class="hint">Changes apply on the next run.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="media" id="media">
+          <img id="still" alt="">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <div class="drop-hint" id="dropHint">
+          <div class="drop-icon">⌖</div>
+          <p><strong>Drop an image</strong> or pick a sample below</p>
+          <p class="sub">Everything runs on this machine. Nothing leaves it.</p>
+        </div>
+        <div class="busy" id="busy"><span></span></div>
+        <div class="hud" id="hud"></div>
+        <div class="error" id="error" hidden></div>
+      </div>
+
+      <div class="layerbar">
+        <div class="layers" id="layers">
+          <label><input type="checkbox" data-layer="masks" checked><span>Masks</span></label>
+          <label><input type="checkbox" data-layer="boxes" checked><span>Boxes</span></label>
+          <label><input type="checkbox" data-layer="labels" checked><span>Labels</span></label>
+          <label><input type="checkbox" data-layer="text" checked><span>OCR</span></label>
+          <label><input type="checkbox" data-layer="relations" checked><span>Relations</span></label>
+        </div>
+        <label class="threshold">Min score <input type="range" id="minScore" min="0" max="0.9" step="0.05" value="0.3"><output id="minScoreOut">0.30</output></label>
+      </div>
+
+      <div class="filmstrip" id="filmstrip"></div>
+      <div class="live-strip" id="liveStrip" hidden>
+        <div class="spark"><div class="spark-label">Model latency <b id="sparkMsVal">–</b></div><canvas id="sparkMs"></canvas></div>
+        <div class="spark"><div class="spark-label">People in frame <b id="sparkPeopleVal">–</b></div><canvas id="sparkPeople"></canvas></div>
+        <div class="spark"><div class="spark-label">Label stability <b id="stabilityVal">–</b></div><canvas id="sparkStab"></canvas></div>
+      </div>
+    </section>
+
+    <aside class="panel" id="panel">
+      <!-- Explore -->
+      <div class="lens-pane" data-pane="explore">
+        <div class="tabs" role="tablist">
+          <button data-tab="scene" class="active">Scene</button>
+          <button data-tab="objects">Objects <i id="cntObjects"></i></button>
+          <button data-tab="text">Text <i id="cntText"></i></button>
+          <button data-tab="graph">Relations <i id="cntRel"></i></button>
+          <button data-tab="reasoning">Reasoning</button>
+          <button data-tab="json">JSON</button>
+        </div>
+        <div class="tab-body" id="tabBody"><div class="empty">Run an image to see what Mirage finds.</div></div>
+      </div>
+
+      <!-- Forms -->
+      <div class="lens-pane" data-pane="forms" hidden>
+        <div class="pane-head">
+          <h2>Forms</h2>
+          <p>Give Mirage a small schema: choices, bounded counts or short text. It fills each field and returns a probability for every option, so your code gets a typed answer instead of free text.</p>
+        </div>
+        <div class="presets" id="formPresets"></div>
+        <textarea id="formEditor" spellcheck="false"></textarea>
+        <div class="form-actions"><button class="primary" id="runForm">Fill form</button><span class="hint" id="formHint"></span></div>
+        <div id="formResults"></div>
+      </div>
+
+      <!-- Classroom -->
+      <div class="lens-pane" data-pane="classroom" hidden>
+        <div class="pane-head">
+          <h2>Classroom lens</h2>
+          <p>How far Mirage gets at reading a room. It counts people and describes the scene. It cannot tell <em>who</em> a person is, so it can back up face recognition but never replace it.</p>
+        </div>
+        <div id="classResults"><div class="empty">Run an image or start the camera.</div></div>
+        <div class="callout">
+          <b>Use only as a hint.</b> Scores sit between 0.3 and 0.8 and labels change from frame to frame. A headcount that disagrees with recognised faces should raise a review flag. It must never mark anyone absent.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <template id="tplEmpty"><div class="empty"></div></template>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

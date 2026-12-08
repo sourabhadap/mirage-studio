@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+samples/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.mp4
+*.cact
+*.safetensors
+.env
+.DS_Store
